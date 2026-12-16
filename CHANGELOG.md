@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/lidow/up2date/compare/v0.1.1...v0.1.2) (2026-12-16)
+
+
+### Bug fixes
+
+* compare cask versions without their build id ([#16](https://github.com/lidow/up2date/issues/16)) ([b98f509](https://github.com/lidow/up2date/commit/b98f509939881c732ddbdad70bbd124e3250aa4b))
+
 ## [0.1.1](https://github.com/lidow/up2date/compare/v0.1.0...v0.1.1) (2026-12-16)
 
 
