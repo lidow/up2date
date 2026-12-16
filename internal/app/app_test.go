@@ -687,3 +687,53 @@ func TestLowerThanInstalled(t *testing.T) {
 		}
 	}
 }
+
+// TestFollowsHomebrewDowngrade: Homebrew moved netpbm and openssl@3 to a lower version on purpose and
+// raised their version scheme, so brew lists the higher installed versions as outdated. up2date follows
+// after the cooldown. Without a version scheme a lower version stays a case for the user.
+func TestFollowsHomebrewDowngrade(t *testing.T) {
+	a := testApp() // 2026-12-11 08:00
+	a.runner = fakeRunner{out: map[string]string{
+		"brew outdated --json=v2": `{"formulae":[
+ {"name":"netpbm","installed_versions":["11.02.30"],"current_version":"10.86.51","pinned":false},
+ {"name":"openssl@3","installed_versions":["3.6.4"],"current_version":"3.5.10","pinned":false},
+ {"name":"curl","installed_versions":["8.20.0"],"current_version":"8.21.0","pinned":false},
+ {"name":"oldtool","installed_versions":["2.0"],"current_version":"1.0","pinned":false}],
+ "casks":[{"name":"someapp","installed_versions":["2.0,500"],"current_version":"1.9,900"}]}`,
+		"brew info --json=v2 --installed": `{"formulae":[
+ {"name":"netpbm","full_name":"netpbm","tap":"homebrew/core","ruby_source_path":"Formula/n/netpbm.rb","dependencies":[],"version_scheme":2},
+ {"name":"openssl@3","full_name":"openssl@3","tap":"homebrew/core","ruby_source_path":"Formula/o/openssl@3.rb","dependencies":[],"version_scheme":1},
+ {"name":"curl","full_name":"curl","tap":"homebrew/core","ruby_source_path":"Formula/c/curl.rb","dependencies":["openssl@3"],"version_scheme":0},
+ {"name":"oldtool","full_name":"oldtool","tap":"homebrew/core","ruby_source_path":"Formula/o/oldtool.rb","dependencies":[],"version_scheme":0}],
+ "casks":[{"token":"someapp","full_token":"someapp","tap":"homebrew/cask","ruby_source_path":"Casks/s/someapp.rb"}]}`,
+		"gh api repos/Homebrew/homebrew-core/commits": `[
+ {"commit":{"message":"openssl@3 3.5.10","committer":{"date":"2026-12-10T10:00:00Z"}}},
+ {"commit":{"message":"curl 8.21.0","committer":{"date":"2026-12-01T10:00:00Z"}}},
+ {"commit":{"message":"netpbm 10.86.51 (downgrade to super stable)","committer":{"date":"2026-10-18T10:00:00Z"}}},
+ {"commit":{"message":"oldtool 1.0","committer":{"date":"2026-10-01T10:00:00Z"}}}]`,
+		"gh api repos/Homebrew/homebrew-cask/commits": `[{"commit":{"message":"someapp 1.9,900","committer":{"date":"2026-10-01T10:00:00Z"}}}]`,
+	}}
+	items, err := a.brewItems()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]Item{}
+	for _, it := range items {
+		got[it.Name] = it
+	}
+	if it := got["netpbm"]; it.Action != "upgrade" || it.Target != "10.86.51" || it.Reason != "Homebrew moved netpbm to a lower version on purpose (version scheme 2)" {
+		t.Errorf("netpbm follows Homebrew: %+v", it)
+	}
+	if it := got["openssl@3"]; it.Action != "hold" || !strings.HasPrefix(it.Reason, "cooldown: published 2026-12-10") {
+		t.Errorf("openssl@3 3.5.10 is one day old and waits: %+v", it)
+	}
+	if it := got["curl"]; it.Action != "hold" || it.Reason != "waits on dependency openssl@3" {
+		t.Errorf("curl waits for openssl@3: %+v", it)
+	}
+	if it := got["oldtool"]; it.Action != "hold" || it.Reason != "latest is lower than installed; upgrade by hand" {
+		t.Errorf("no version scheme, no automatic downgrade: %+v", it)
+	}
+	if it := got["someapp"]; it.Action != "hold" || it.Reason != "latest is lower than installed; upgrade by hand" {
+		t.Errorf("a cask is never moved down: %+v", it)
+	}
+}

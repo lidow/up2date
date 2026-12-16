@@ -20,7 +20,9 @@ Homebrew installs only its current version, and `brew upgrade` upgrades outdated
 2. A formula also waits while an outdated formula it depends on, directly or through other formulae, is not eligible. `check` names the dependency: `waits on dependency <name>`.
 3. A formula waits when its new version removes a library file that a held formula still loads. Homebrew would not rebuild the held formula, and it would stop starting. `check` says `would break held <name>: <file> is gone in <version>`. To find out, `up2date` reads the libraries the held formula's binaries load and lists the files in the new version's bottle, which it downloads into Homebrew's cache (`brew fetch`; `brew upgrade` reuses the download).
 4. Formulae pinned with `brew pin` and packages under `hold` in the config are never upgraded.
-5. When the current version is lower than the installed one (the version scheme changed), the package is held with a note to upgrade it by hand.
+5. When Homebrew's current version is lower than the installed one, `up2date` looks at the reason:
+   - **Homebrew moved the formula down on purpose**, for example to a long-term support line (`openssl@3` from 3.6 to 3.5). Homebrew raises the formula's version scheme when it does that, and `brew outdated` then lists the higher installed version as outdated. `up2date` follows like for any other new version, after the cooldown, and the note says `Homebrew moved <name> to a lower version on purpose (version scheme N)`.
+   - **Anything else**: a formula without a raised version scheme, or a cask (a cask has no version scheme; the app may have updated itself past the cask). The package is held with the note `latest is lower than installed; upgrade by hand`.
 
 `up2date` runs one `brew upgrade --formula …` and one `brew upgrade --cask …` with these settings:
 
