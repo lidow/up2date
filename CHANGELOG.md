@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/lidow/up2date/compare/v0.1.0...v0.1.1) (2026-12-16)
+
+
+### Documentation
+
+* an optional up alias for a shorter name ([#12](https://github.com/lidow/up2date/issues/12)) ([39fe436](https://github.com/lidow/up2date/commit/39fe43687428581697ce5b40e233880e5306205c))
+
 ## 0.1.0 (2026-12-16)
 
 
