@@ -589,3 +589,21 @@ func TestAgentPathAndPlist(t *testing.T) {
 		t.Errorf("%d weekdays, want 5", n)
 	}
 }
+
+func TestLowerThanInstalled(t *testing.T) {
+	for _, c := range []struct {
+		source, installed, latest string
+		want                      bool
+	}{
+		{"cask", "3.10,3.10.0.90010", "3.10.1,3.10.1.90348", false}, // the build id after the comma does not count
+		{"cask", "3.5.452,261201b6psn2xzb", "3.5.484,261209ais40n9kx", false},
+		{"cask", "2.0,500", "1.9,900", true},
+		{"cask", "1.2,abc", "1.2,abd", false},
+		{"brew", "3.6.4", "3.5.10", true},
+		{"brew", "4.1.1", "4.1.1_1", false},
+	} {
+		if got := lowerThanInstalled(Item{Source: c.source, Installed: c.installed, Latest: c.latest}); got != c.want {
+			t.Errorf("%s %s -> %s: got %v, want %v", c.source, c.installed, c.latest, got, c.want)
+		}
+	}
+}
