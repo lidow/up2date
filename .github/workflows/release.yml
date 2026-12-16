@@ -75,8 +75,8 @@ jobs:
           git push --force-with-lease origin "$BRANCH"
           head=$(git rev-parse HEAD)
           for _ in $(seq 1 90); do
-            n=$(gh api "repos/$GH_REPO/commits/$head/check-runs" -q '[.check_runs[] | select(.name=="Test (macos-latest)" or .name=="Test (macos-15)" or .name=="golangci-lint" or .name=="govulncheck")] | length')
-            [ "${n:-0}" -ge 4 ] && break
+            n=$(gh api "repos/$GH_REPO/commits/$head/check-runs" -q '[.check_runs[] | select(.name=="Test (ubuntu-latest)" or .name=="golangci-lint" or .name=="govulncheck")] | length')
+            [ "${n:-0}" -ge 3 ] && break
             sleep 10
           done
           gh pr checks "$PR" --required --watch --fail-fast --interval 15
@@ -92,7 +92,8 @@ jobs:
   goreleaser:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
-    runs-on: macos-latest
+    # GoReleaser cross-compiles the darwin binaries; a Linux runner starts at once.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -102,7 +103,7 @@ jobs:
         with:
           go-version: stable
       - name: Test before publishing
-        run: go vet ./... && go test -count=1 ./...
+        run: go vet ./... && GOOS=darwin go vet ./... && go test -count=1 ./...
       - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser

@@ -12,12 +12,13 @@ permissions:
   contents: read
 
 jobs:
+  # The required tests run on Linux: the code is pure Go and the tests use fakes for every command,
+  # while a job for a macOS runner can wait long enough to be cancelled, which blocks the merge and
+  # the automatic release. The macOS workflow (macos.yml) runs the same tests on a Mac and reports
+  # without blocking.
   test:
-    name: Test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [macos-latest, macos-15]
+    name: Test (ubuntu-latest)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -27,14 +28,16 @@ jobs:
       - name: Format
         run: test -z "$(gofmt -l .)" || { gofmt -l .; echo 'run gofmt -w .'; exit 1; }
       - name: Vet
-        run: go vet ./...
+        run: go vet ./... && GOOS=darwin go vet ./...
       - name: Test
         run: go test -race -count=1 ./...
       - name: Build
-        run: go build -o up2date ./cmd/up2date && ./up2date version
+        run: |
+          go build -o up2date ./cmd/up2date && ./up2date version
+          GOOS=darwin GOARCH=arm64 go build -o /dev/null ./cmd/up2date
+          GOOS=darwin GOARCH=amd64 go build -o /dev/null ./cmd/up2date
 
-  # Linted on Linux for darwin: the code is pure Go, and a third macOS job per run can wait for a
-  # runner long enough to be cancelled, which blocks the merge and the automatic release.
+  # Linted on Linux for darwin, the platform the code is written for.
   lint:
     name: golangci-lint
     runs-on: ubuntu-latest

@@ -1,0 +1,33 @@
+name: macOS
+
+# The tests of the CI workflow again, on a Mac. This check is not required: a job for a macOS runner
+# can wait long enough to be cancelled, so it reports and never blocks a merge or a release.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test on macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          check-latest: true
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race -count=1 ./...
+      - name: Build
+        run: go build -o up2date ./cmd/up2date && ./up2date version

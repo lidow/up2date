@@ -18,7 +18,7 @@ Thanks for helping. Bug reports, questions, documentation fixes and code are all
 
 ## Pull requests
 
-1. Fork, create a branch from `main`. `main` is protected: changes arrive only through pull requests with green CI (tests on two macOS versions, golangci-lint, govulncheck), squash-merged.
+1. Fork, create a branch from `main`. `main` is protected: changes arrive only through pull requests with green CI (tests on Linux, golangci-lint, govulncheck; a macOS test run reports but does not block), squash-merged.
 2. Add or update tests for what you change. A new rule gets a test that shows a package held and a package upgraded.
 3. Run `make check` (format, vet, lint, test) locally.
 4. Use a Conventional Commit title (`feat:`, `fix:`, `docs:` …): the changelog and the version come from it ([docs/releasing.md](docs/releasing.md)).
