@@ -53,11 +53,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          PRS_CREATED: ${{ steps.first.outputs.prs_created }}
         run: |
           # release-please reports a release pull request only in the run that creates or updates it,
           # so look up the pending one directly.
           # ('.[]' prints nothing for an empty list; '.[0]' would print "null null".)
-          pr=$(gh pr list --state open --label "autorelease: pending" --json number,headRefName -q '.[] | "\(.number) \(.headRefName)"' | head -n 1)
+          # A pull request opened a moment ago is not in the label search yet: when release-please
+          # opened or updated one in this run, ask again for up to a minute.
+          for _ in 1 2 3 4 5 6; do
+            pr=$(gh pr list --state open --label "autorelease: pending" --json number,headRefName -q '.[] | "\(.number) \(.headRefName)"' | head -n 1)
+            if [ -n "$pr" ] || [ "$PRS_CREATED" != "true" ]; then break; fi
+            sleep 10
+          done
           if [ -z "$pr" ]; then echo "no pending release pull request"; exit 0; fi
           set -- $pr
           PR=$1 BRANCH=$2
