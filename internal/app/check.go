@@ -148,11 +148,10 @@ func plan(items []Item) []Step {
 			if _, ok := pip[it.Python]; !ok {
 				pys = append(pys, it.Python)
 			}
-			spec := it.Name + "==" + it.Installed
 			if it.Action == "upgrade" {
-				spec, pipUp[it.Python] = it.Name+"<="+it.Target, append(pipUp[it.Python], i)
+				pipUp[it.Python] = append(pipUp[it.Python], i)
 			}
-			pip[it.Python] = append(pip[it.Python], spec)
+			pip[it.Python] = append(pip[it.Python], pipSpec(it))
 		}
 	}
 	var head []Step

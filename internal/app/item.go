@@ -20,6 +20,7 @@ type Item struct {
 	Reason          string    `json:"reason,omitempty"`
 	Python          string    `json:"python,omitempty"`
 	deps            []string
+	cands           []candidate // pip: every published version, for a version pip settles on
 }
 
 // candidate is one published version of a package.
