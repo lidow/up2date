@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/lidow/up2date/compare/v0.1.3...v0.2.0) (2026-12-16)
+
+
+### Features
+
+* follow a formula that Homebrew moved to a lower version on purpose ([#19](https://github.com/lidow/up2date/issues/19)) ([79120b0](https://github.com/lidow/up2date/commit/79120b0514e245a8640d62b6a4e2aec88076ba4e))
+
 ## [0.1.3](https://github.com/lidow/up2date/compare/v0.1.2...v0.1.3) (2026-12-16)
 
 
