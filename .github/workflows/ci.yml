@@ -33,9 +33,13 @@ jobs:
       - name: Build
         run: go build -o up2date ./cmd/up2date && ./up2date version
 
+  # Linted on Linux for darwin: the code is pure Go, and a third macOS job per run can wait for a
+  # runner long enough to be cancelled, which blocks the merge and the automatic release.
   lint:
     name: golangci-lint
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    env:
+      GOOS: darwin
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
