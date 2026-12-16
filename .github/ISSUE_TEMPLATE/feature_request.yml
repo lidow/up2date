@@ -1,0 +1,22 @@
+name: Feature request
+description: A source, rule or verb up2date should have
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The situation
+      description: What you are trying to keep current on your Mac and what gets in the way today
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like up2date to do
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where the publish date comes from
+      description: For a new package source, say which command or API tells when a version was published, if you know

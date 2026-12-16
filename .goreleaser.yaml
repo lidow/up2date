@@ -1,0 +1,75 @@
+# GoReleaser configuration: https://goreleaser.com
+version: 2
+
+project_name: up2date
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: up2date
+    main: ./cmd/up2date
+    binary: up2date
+    env: [CGO_ENABLED=0]
+    goos: [darwin]
+    goarch: [arm64, amd64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: tarball
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - docs/*
+
+checksum:
+  name_template: checksums.txt
+
+# Release notes come from release-please (CHANGELOG.md); GoReleaser only attaches the artifacts.
+changelog:
+  disable: true
+
+release:
+  github:
+    owner: lidow
+    name: up2date
+  mode: keep-existing
+  draft: false
+  prerelease: auto
+
+brews:
+  - name: up2date
+    repository:
+      owner: lidow
+      name: homebrew-tap
+      branch: main
+      git:
+        url: "git@github.com:lidow/homebrew-tap.git"
+        private_key: "{{ .Env.HOMEBREW_TAP_DEPLOY_KEY }}"
+    directory: Formula
+    commit_author:
+      name: up2date-release-bot
+      email: up2date-release-bot@users.noreply.github.com
+    # Same subject form as homebrew-core ("<name> <version>"): up2date reads it as the publish date.
+    commit_msg_template: "up2date {{ .Version }}"
+    homepage: https://github.com/lidow/up2date
+    description: "Upgrade Homebrew, npm and pip packages only after a cooldown in working days"
+    license: MIT
+    # Maintained by DevJestic
+    dependencies:
+      - name: gh
+    install: |
+      bin.install "up2date"
+    caveats: |
+      Homebrew publish dates are read through the GitHub CLI. Sign in once:
+        gh auth login
+      See what would be upgraded, then schedule the workday run (Monday to Friday 08:00):
+        up2date check
+        up2date schedule install
+    test: |
+      system "#{bin}/up2date", "version"

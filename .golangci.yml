@@ -1,0 +1,43 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - misspell
+    - gosec
+    - revive
+    - unconvert
+    - unparam
+    - nolintlint
+  settings:
+    errcheck:
+      exclude-functions:
+        # Terminal output: a failed write to stdout/stderr has nowhere better to be reported.
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - (*text/tabwriter.Writer).Flush
+    gosec:
+      excludes:
+        - G204 # subprocess with variable arguments: running brew, npm and pip with package names is the feature
+        - G702 # same, taint analysis
+        - G304 # file path from a variable: the config, bottles in Homebrew's cache and installed kegs
+        - G703 # same, taint analysis of those paths
+        - G301 # 0755 directories under ~/.config and ~/Library are intended
+        - G306 # 0644 for the config and the launchd plist is intended (the log is 0600)
+        - G107 # HTTP request to a variable URL: pypi.org/pypi/<package>/json
+    misspell:
+      locale: US
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec, errcheck]
+
+formatters:
+  enable:
+    - gofmt
