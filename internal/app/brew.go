@@ -224,7 +224,7 @@ func (a *app) brewItems() ([]Item, error) {
 		case it.Reason != "":
 		case a.holds[short] != "":
 			it.Reason = a.holds[short]
-		case compareVersions(it.Latest, it.Installed) < 0:
+		case lowerThanInstalled(*it):
 			it.Reason = "latest is lower than installed (version scheme changed); upgrade by hand"
 		case !eligible(it.LatestPublished, now, n, hol):
 			it.Reason = a.waitReason(it.LatestPublished)
@@ -310,4 +310,15 @@ func (a *app) brewPublished(s brewSource, ver string) time.Time {
 		}
 	}
 	return commits[0].Commit.Committer.Date
+}
+
+// lowerThanInstalled: Homebrew's current version sorts below the installed one. A cask version such
+// as 3.10.1,3.10.1.90348 is a version and a build id, and only the version says which one is newer.
+func lowerThanInstalled(it Item) bool {
+	latest, installed := it.Latest, it.Installed
+	if it.Source == "cask" {
+		latest, _, _ = strings.Cut(latest, ",")
+		installed, _, _ = strings.Cut(installed, ",")
+	}
+	return compareVersions(latest, installed) < 0
 }
