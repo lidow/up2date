@@ -56,7 +56,8 @@ jobs:
         run: |
           # release-please reports a release pull request only in the run that creates or updates it,
           # so look up the pending one directly.
-          pr=$(gh pr list --state open --label "autorelease: pending" --json number,headRefName -q '.[0] | "\(.number) \(.headRefName)"')
+          # ('.[]' prints nothing for an empty list; '.[0]' would print "null null".)
+          pr=$(gh pr list --state open --label "autorelease: pending" --json number,headRefName -q '.[] | "\(.number) \(.headRefName)"' | head -n 1)
           if [ -z "$pr" ]; then echo "no pending release pull request"; exit 0; fi
           set -- $pr
           PR=$1 BRANCH=$2
