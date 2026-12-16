@@ -115,7 +115,7 @@ func (f fakeRunner) Run(name string, args ...string) (string, int, error) {
 	return "", 1, nil
 }
 
-func (f fakeRunner) Stream(env []string, name string, args ...string) (int, error) { return 0, nil }
+func (f fakeRunner) Stream(_ []string, _ string, _ ...string) (int, error) { return 0, nil }
 
 const commits = `[
  {"commit":{"message":"awscli: update 2.43.6 bottle.","committer":{"date":"2026-12-11T07:55:38Z"}}},
@@ -243,7 +243,7 @@ func TestHolidayWarningAndBlock(t *testing.T) {
 }
 
 func TestNameMatches(t *testing.T) {
-	r := AppRow{App: "Alfred 5", Cask: "alfred@5"}
+	r := appRow{App: "Alfred 5", Cask: "alfred@5"}
 	for _, n := range []string{"alfred", "alfred 5", "alfred@5"} {
 		if !nameMatches(r, n) {
 			t.Errorf("%q should select Alfred 5", n)
@@ -287,7 +287,7 @@ func (r recRunner) Run(name string, args ...string) (string, int, error) {
 	return r.fakeRunner.Run(name, args...)
 }
 
-func (r recRunner) Stream(env []string, name string, args ...string) (int, error) {
+func (r recRunner) Stream(_ []string, name string, args ...string) (int, error) {
 	if r.fail != "" && strings.HasPrefix(name+" "+strings.Join(args, " "), r.fail) {
 		return 1, nil
 	}

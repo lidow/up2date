@@ -64,7 +64,7 @@ A failing source does not stop the run: the next source still runs, and the exit
 - an App Store receipt inside the bundle (`Contents/_MASReceipt`);
 - whether an installed cask owns the app (its `app` artifact, or the installer receipt of a pkg cask);
 - a Sparkle update feed in the app's `Info.plist` (`SUFeedURL`), which means the app updates itself;
-- which cask in Homebrew's catalogue (`formulae.brew.sh/api/cask.json`) installs an app bundle of the same name. If none does, a cask whose name matches the app's name is offered as a name-only match.
+- which cask in Homebrew's catalog (`formulae.brew.sh/api/cask.json`) installs an app bundle of the same name. If none does, a cask whose name matches the app's name is offered as a name-only match.
 
 ## Network access
 
@@ -73,7 +73,7 @@ A failing source does not stop the run: the next source still runs, and the exit
 | api.github.com | `gh api` | commit history of formula and cask files in public taps |
 | registry.npmjs.org | `npm view` | versions and publish times |
 | pypi.org | HTTPS GET | release upload times |
-| formulae.brew.sh | HTTPS GET | the cask catalogue (`apps`, `adopt`) |
+| formulae.brew.sh | HTTPS GET | the cask catalog (`apps`, `adopt`) |
 | Homebrew's download hosts | `brew update`, `brew fetch`, `brew upgrade` | what Homebrew itself downloads |
 
 Nothing about your Mac is sent anywhere, beyond what these tools send in a normal request.

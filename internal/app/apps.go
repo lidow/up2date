@@ -10,10 +10,10 @@ import (
 	"text/tabwriter"
 )
 
-const caskCatalogue = "https://formulae.brew.sh/api/cask.json"
+const caskCatalog = "https://formulae.brew.sh/api/cask.json"
 
-// AppRow is one application bundle and how it could be kept current.
-type AppRow struct {
+// appRow is one application bundle and how it could be kept current.
+type appRow struct {
 	App         string `json:"app"`
 	Version     string `json:"version"`
 	Source      string `json:"source"`       // app-store | homebrew | other
@@ -64,7 +64,7 @@ func (a *app) plistValue(bundle, key string) string {
 	return strings.TrimSpace(out)
 }
 
-func (a *app) appRows() ([]AppRow, error) {
+func (a *app) appRows() ([]appRow, error) {
 	out, code, err := a.runner.Run("brew", "info", "--json=v2", "--installed")
 	if err != nil || code != 0 {
 		return nil, fmt.Errorf("brew info: %v", err)
@@ -87,13 +87,13 @@ func (a *app) appRows() ([]AppRow, error) {
 			}
 		}
 	}
-	body, err := a.fetch(caskCatalogue)
+	body, err := a.fetch(caskCatalog)
 	if err != nil {
-		return nil, fmt.Errorf("cask catalogue: %w", err)
+		return nil, fmt.Errorf("cask catalog: %w", err)
 	}
 	var all []brewCask
 	if err := json.Unmarshal(body, &all); err != nil {
-		return nil, fmt.Errorf("cask catalogue: %w", err)
+		return nil, fmt.Errorf("cask catalog: %w", err)
 	}
 	candidates := map[string][]brewCask{}
 	byToken := map[string]brewCask{}
@@ -121,10 +121,10 @@ func (a *app) appRows() ([]AppRow, error) {
 		})
 	}
 
-	var rows []AppRow
+	var rows []appRow
 	for _, b := range a.appBundles("/Applications") {
 		name := filepath.Base(b)
-		r := AppRow{App: strings.TrimSuffix(name, ".app"), Path: b, Version: a.plistValue(b, "CFBundleShortVersionString"), SelfUpdates: "-"}
+		r := appRow{App: strings.TrimSuffix(name, ".app"), Path: b, Version: a.plistValue(b, "CFBundleShortVersionString"), SelfUpdates: "-"}
 		sparkle := a.plistValue(b, "SUFeedURL") != ""
 		var match *brewCask
 		byName := false
@@ -231,7 +231,7 @@ func (a *app) cmdApps(args []string) error {
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", r.App, r.Version, r.Source, r.SelfUpdates, dash(r.Cask), r.Note)
 	}
-	tw.Flush()
+	_ = tw.Flush()
 	fmt.Fprintf(a.stdout, "\n%d app(s) installed outside Homebrew and the App Store have a cask (adopt keeps the app and its settings).\n", adoptable)
 	return nil
 }

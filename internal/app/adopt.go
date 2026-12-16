@@ -14,7 +14,7 @@ import (
 // adoptStep moves one app into Homebrew: adopt in place (direct download) or replace (App Store copy
 // to the Trash, then install the cask).
 type adoptStep struct {
-	row   AppRow
+	row   appRow
 	kind  string // adopt | replace
 	argv  []string
 	skip  string
@@ -28,13 +28,13 @@ func (a *app) running(bundle string) bool {
 
 // nameMatches reports whether a name the user typed selects the app: the full app name, its leading
 // words ("alfred" for "Alfred 5"), the cask token, or the token without its @ suffix ("alfred@5").
-func nameMatches(r AppRow, name string) bool {
+func nameMatches(r appRow, name string) bool {
 	app := strings.ToLower(r.App)
 	base, _, _ := strings.Cut(r.Cask, "@")
 	return name == app || strings.HasPrefix(app, name+" ") || name == r.Cask || name == base
 }
 
-func (a *app) adoptPlan(rows []AppRow, only map[string]bool) []adoptStep {
+func (a *app) adoptPlan(rows []appRow, only map[string]bool) []adoptStep {
 	var steps []adoptStep
 	for _, r := range rows {
 		if r.Cask == "" || r.Duplicate != "" || (r.Source != "other" && r.Source != "app-store") {

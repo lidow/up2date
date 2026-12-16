@@ -77,7 +77,7 @@ func usObserved(t time.Time) time.Time {
 
 // generateHolidays computes the national public holidays of the six countries for the given years.
 // US: federal holidays (observed dates). GB: England and Wales bank holidays with substitute days.
-// FR, DE (nationwide), NL: national holidays. BG: Labour Code holidays; a fixed holiday on a weekend
+// FR, DE (nationwide), NL: national holidays. BG: Labor Code holidays; a fixed holiday on a weekend
 // moves to the next working day (Easter days do not).
 func generateHolidays(years []int) []Holiday {
 	byDate := map[string]*Holiday{}
@@ -205,7 +205,7 @@ func generateHolidays(years []int) []Holiday {
 			name string
 		}{
 			{ymd(y, 1, 1), "Нова година (New Year)"}, {ymd(y, 3, 3), "Ден на Освобождението (Liberation Day)"},
-			{ymd(y, 5, 1), "Ден на труда (Labour Day)"}, {ymd(y, 5, 6), "Гергьовден (St George's Day)"},
+			{ymd(y, 5, 1), "Ден на труда (Labor Day)"}, {ymd(y, 5, 6), "Гергьовден (St George's Day)"},
 			{ymd(y, 5, 24), "Ден на просветата и културата (Culture Day)"}, {ymd(y, 9, 6), "Ден на Съединението (Unification Day)"},
 			{ymd(y, 9, 22), "Ден на Независимостта (Independence Day)"}, {ymd(y, 12, 24), "Бъдни вечер (Christmas Eve)"},
 			{ymd(y, 12, 25), "Коледа (Christmas)"}, {ymd(y, 12, 26), "Коледа (Christmas, 2nd day)"},

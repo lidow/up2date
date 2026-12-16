@@ -65,7 +65,7 @@ func (a *app) printItems(items []Item) {
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", it.Source, it.Name, it.Installed, it.Latest, day(it.LatestPublished), action, it.Reason)
 	}
-	tw.Flush()
+	_ = tw.Flush()
 }
 
 func (a *app) printSummary(items []Item, problems []string) {
