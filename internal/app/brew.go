@@ -27,6 +27,7 @@ type brewInfo struct {
 		Tap            string   `json:"tap"`
 		RubySourcePath string   `json:"ruby_source_path"`
 		Dependencies   []string `json:"dependencies"`
+		VersionScheme  int      `json:"version_scheme"`
 	} `json:"formulae"`
 	Casks []brewCask `json:"casks"`
 }
@@ -160,10 +161,12 @@ func (a *app) brewItems() ([]Item, error) {
 	}
 	src := map[string]brewSource{}
 	deps := map[string][]string{}
+	scheme := map[string]int{} // formula short name → version scheme
 	for _, f := range info.Formulae {
 		s := brewSource{tapRepo(f.Tap), f.RubySourcePath, f.Name}
 		src["brew:"+f.Name], src["brew:"+f.FullName] = s, s
 		deps[f.Name] = f.Dependencies
+		scheme[f.Name] = f.VersionScheme
 	}
 	for _, c := range info.Casks {
 		s := brewSource{tapRepo(c.Tap), c.RubySourcePath, c.Token}
@@ -214,7 +217,8 @@ func (a *app) brewItems() ([]Item, error) {
 		if it.Source == "brew" {
 			short := it.Name[strings.LastIndex(it.Name, "/")+1:]
 			pending[short] = true
-			ok[short] = it.Reason == "" && a.holds[short] == "" && eligible(it.LatestPublished, now, n, hol)
+			ok[short] = it.Reason == "" && a.holds[short] == "" && eligible(it.LatestPublished, now, n, hol) &&
+				(!lowerThanInstalled(it) || movedDown(it, scheme[short]))
 		}
 	}
 	for i := range items {
@@ -224,8 +228,8 @@ func (a *app) brewItems() ([]Item, error) {
 		case it.Reason != "":
 		case a.holds[short] != "":
 			it.Reason = a.holds[short]
-		case lowerThanInstalled(*it):
-			it.Reason = "latest is lower than installed (version scheme changed); upgrade by hand"
+		case lowerThanInstalled(*it) && !movedDown(*it, scheme[short]):
+			it.Reason = "latest is lower than installed; upgrade by hand"
 		case !eligible(it.LatestPublished, now, n, hol):
 			it.Reason = a.waitReason(it.LatestPublished)
 		default:
@@ -240,6 +244,9 @@ func (a *app) brewItems() ([]Item, error) {
 		it.Action = "hold"
 		if it.Target != "" {
 			it.Action = "upgrade"
+			if movedDown(*it, scheme[short]) {
+				it.Reason = fmt.Sprintf("Homebrew moved %s to a lower version on purpose (version scheme %d)", short, scheme[short])
+			}
 		}
 	}
 	a.holdForDependents(items, deps, pending, ok)
@@ -321,4 +328,12 @@ func lowerThanInstalled(it Item) bool {
 		installed, _, _ = strings.Cut(installed, ",")
 	}
 	return compareVersions(latest, installed) < 0
+}
+
+// movedDown: Homebrew lowered the version of a formula on purpose, for example to follow a long-term
+// support line. It raises the formula's version scheme when it does, and that is why brew lists the
+// higher installed version as outdated. up2date follows such a move like any other new version.
+// A cask has no version scheme, so a lower cask version is never followed.
+func movedDown(it Item, scheme int) bool {
+	return it.Source == "brew" && scheme > 0 && lowerThanInstalled(it)
 }
