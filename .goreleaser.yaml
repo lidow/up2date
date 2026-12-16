@@ -71,5 +71,7 @@ brews:
       See what would be upgraded, then schedule the workday run (Monday to Friday 08:00):
         up2date check
         up2date schedule install
+      Optional, to type "up" instead of "up2date":
+        echo 'alias up=up2date' >> ~/.zshrc
     test: |
       system "#{bin}/up2date", "version"
