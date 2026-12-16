@@ -87,6 +87,16 @@ up2date schedule install     # do it Monday to Friday at 08:00, with a notificat
 
 `up2date upgrade` never asks you to confirm. Use `--dry-run` first if you want to see the commands.
 
+### A shorter name (optional)
+
+If you want to type `up` instead of `up2date`, add an alias to your shell. For zsh, the default shell on macOS:
+
+```sh
+echo 'alias up=up2date' >> ~/.zshrc
+```
+
+Open a new terminal, then `up check` runs `up2date check`. The alias exists only in your interactive shell: the scheduled run and scripts keep calling `up2date`. Skip this step if you use another command named `up`, for example the Homebrew formula `up` (Ultimate Plumber), because the alias hides it.
+
 ## Commands
 
 | Command | What it does |
