@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/lidow/up2date/compare/v0.1.2...v0.1.3) (2026-12-16)
+
+
+### Bug fixes
+
+* show why pip keeps a package back ([#15](https://github.com/lidow/up2date/issues/15)) ([8c5b6b9](https://github.com/lidow/up2date/commit/8c5b6b9635c625f787eb64f4dab4de9da1dde7af))
+
 ## [0.1.2](https://github.com/lidow/up2date/compare/v0.1.1...v0.1.2) (2026-12-16)
 
 
