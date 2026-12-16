@@ -265,7 +265,7 @@ func specAllows(spec, version string) (allows, known bool) {
 		case "==", "===":
 			ok = cmp == 0 || (series && inSeries(version, want))
 		case "!=":
-			ok = cmp != 0 && !(series && inSeries(version, want))
+			ok = cmp != 0 && (!series || !inSeries(version, want))
 		case "<=":
 			ok = cmp <= 0
 		case ">=":
