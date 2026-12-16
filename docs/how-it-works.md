@@ -45,7 +45,19 @@ For each Python, one `pip install --upgrade` names every outdated package:
 - `name<=version` for a package with an eligible version, where the version is the newest eligible one;
 - `name==installed` for a held package, so pip cannot upgrade it as a side effect.
 
-An upper bound instead of an exact pin lets pip's resolver settle on an older version when another package requires it (for example `botocore` requiring `python-dateutil<3`). After the install, `up2date` reads `pip list` again: a package pip kept at the installed version is counted as held, not as upgraded.
+An upper bound instead of an exact pin lets pip's resolver settle on an older version when another package requires it (for example `botocore` requiring `python-dateutil<3`).
+
+Before it shows or runs anything, `up2date` asks pip what that install would do (`pip install --dry-run --report -`, which changes nothing):
+
+- **pip would keep the installed version.** The package is shown as held, and the note names the installed package that does not allow the newer version, read from `pip inspect`:
+
+  ```
+  pip  python-dateutil  2.9.0.post0  4.0.0  2026-11-01  hold  botocore 1.44.23 requires python-dateutil<3.0.0,>=2.1
+  ```
+
+- **pip would settle on an older version.** That version is installed only when it is old enough itself; otherwise the package is held and the note says which version pip would pick and when it becomes eligible.
+
+Requirements that apply only to an optional extra are ignored when the note is written. When pip cannot give a preview (a pip older than 22.2, or no network), the rows stay as computed and pip decides during the upgrade. After the install, `up2date` reads `pip list` again: a package pip kept at the installed version is counted as held, not as upgraded.
 
 ## The run summary
 

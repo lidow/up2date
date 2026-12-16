@@ -590,6 +590,86 @@ func TestAgentPathAndPlist(t *testing.T) {
 	}
 }
 
+func TestSpecAllows(t *testing.T) {
+	for _, c := range []struct {
+		spec, version string
+		allows, known bool
+	}{
+		{"<3.0.0,>=2.1", "4.0.0", false, true}, {"<3.0.0,>=2.1", "2.9.0.post0", true, true}, {"<3", "3.0.0", false, true},
+		{">=1.25.4,!=2.2.0,<3", "2.2.0", false, true}, {"==2.0", "2.0.0", true, true}, {"==1.4.*", "1.4.7", true, true},
+		{"!=1.4.*", "1.4.7", false, true}, {"~=2.2", "2.9", true, true}, {"~=2.2", "3.0", false, true}, {"~=1.4.5", "1.5.0", false, true},
+		{"@https://example.org/x.whl", "1.0", false, false},
+	} {
+		if allows, known := specAllows(c.spec, c.version); allows != c.allows || known != c.known {
+			t.Errorf("specAllows(%q, %q) = %v %v, want %v %v", c.spec, c.version, allows, known, c.allows, c.known)
+		}
+	}
+}
+
+// TestPipPreview: pip's dry run says what the install would do. A package another one holds back is
+// shown as held with that requirement; a version pip settles on is installed only when it is old enough.
+func TestPipPreview(t *testing.T) {
+	const inspect = `{"installed":[
+ {"metadata":{"name":"botocore","version":"1.44.23","requires_dist":["jmespath<2.0.0,>=0.7.1","python-dateutil (<3.0.0,>=2.1)","urllib3!=2.2.0,<3,>=1.25.4; python_version >= \"3.10\""]}},
+ {"metadata":{"name":"hypothesis","version":"6.173.2","requires_dist":["python-dateutil>=1.4 ; extra == 'dateutil'"]}},
+ {"metadata":{"name":"boto3","version":"1.44.23","requires_dist":["s3transfer<0.20.0,>=0.19.0"]}}]}`
+	newItems := func() []Item {
+		return []Item{
+			{Source: "pip", Name: "python-dateutil", Installed: "2.9.0.post0", Latest: "4.0.0", Target: "4.0.0", Action: "upgrade", Python: "/py"},
+			{Source: "pip", Name: "s3transfer", Installed: "0.19.3", Latest: "0.20.1", Target: "0.20.1", Action: "upgrade", Python: "/py",
+				cands: []candidate{{"0.19.4", d("2026-12-01 10:00")}, {"0.19.5", d("2026-12-10 10:00")}, {"0.20.1", d("2026-11-20 10:00")}}},
+			{Source: "pip", Name: "PyYAML", Installed: "6.0.4", Latest: "6.0.5", Target: "6.0.5", Action: "upgrade", Python: "/py"},
+			{Source: "pip", Name: "urllib3", Installed: "2.8.0", Latest: "2.8.1", Action: "hold", Reason: "cooldown", Python: "/py"},
+		}
+	}
+	report := func(s3 string) string {
+		return `{"version":"1","install":[{"metadata":{"name":"s3transfer","version":"` + s3 + `"}},{"metadata":{"name":"pyyaml","version":"6.0.5"}}]}`
+	}
+	a := testApp()
+	a.runner = fakeRunner{out: map[string]string{
+		"/py -m pip install --upgrade --dry-run --quiet --disable-pip-version-check --report - python-dateutil<=4.0.0 s3transfer<=0.20.1 PyYAML<=6.0.5 urllib3==2.8.0": report("0.19.4"),
+		"/py -m pip inspect": inspect,
+	}}
+	items := newItems()
+	a.pipPreview("/py", items)
+	if it := items[0]; it.Action != "hold" || it.Target != "" || it.Reason != "botocore 1.44.23 requires python-dateutil<3.0.0,>=2.1" {
+		t.Errorf("python-dateutil: %+v", it)
+	}
+	if it := items[1]; it.Action != "upgrade" || it.Target != "0.19.4" || it.Reason != "boto3 1.44.23 requires s3transfer<0.20.0,>=0.19.0" || !it.TargetPublished.Equal(d("2026-12-01 10:00")) {
+		t.Errorf("s3transfer settles on 0.19.4: %+v", it)
+	}
+	if it := items[2]; it.Action != "upgrade" || it.Target != "6.0.5" || it.Reason != "" {
+		t.Errorf("PyYAML is untouched: %+v", it)
+	}
+	if got := plan(items)[0].String(); !strings.Contains(got, "python-dateutil==2.9.0.post0") || !strings.Contains(got, "'s3transfer<=0.19.4'") {
+		t.Errorf("the install must follow the preview: %s", got)
+	}
+
+	// the version pip settles on is one day old: it waits like any other version
+	a.runner = fakeRunner{out: map[string]string{"/py -m pip install --upgrade --dry-run": report("0.19.5"), "/py -m pip inspect": inspect}}
+	items = newItems()
+	a.pipPreview("/py", items)
+	if it := items[1]; it.Action != "hold" || it.Target != "" || !strings.HasPrefix(it.Reason, "pip would pick 0.19.5, cooldown: published 2026-12-10") {
+		t.Errorf("s3transfer 0.19.5 is too fresh: %+v", it)
+	}
+
+	// no preview (old pip, offline): the items stay as they are
+	a.runner = fakeRunner{out: map[string]string{}}
+	items = newItems()
+	a.pipPreview("/py", items)
+	if items[0].Action != "upgrade" || items[0].Target != "4.0.0" {
+		t.Errorf("without a preview nothing changes: %+v", items[0])
+	}
+
+	// pip keeps a package and no requirement explains it
+	a.runner = fakeRunner{out: map[string]string{"/py -m pip install --upgrade --dry-run": `{"install":[]}`, "/py -m pip inspect": `{"installed":[]}`}}
+	items = newItems()
+	a.pipPreview("/py", items)
+	if it := items[2]; it.Action != "hold" || it.Reason != "pip keeps 6.0.4: no version up to 6.0.5 fits the other packages' requirements" {
+		t.Errorf("PyYAML: %+v", it)
+	}
+}
+
 func TestLowerThanInstalled(t *testing.T) {
 	for _, c := range []struct {
 		source, installed, latest string
